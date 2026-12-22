@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de dientes 3D para odontología · EXPERTOS3D</title>
+<style>
+:root{--azul:#2563EB;--tinta:#0F172A;--gris:#64748B;--linea:#E2E8F0;--fondo:#F8FAFC}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:#fff}
+.an{display:grid;grid-template-columns:330px 1fr;min-height:100vh}
+.an-panel{border-right:1px solid var(--linea);padding:18px 18px 28px;overflow-y:auto;max-height:100vh;background:var(--fondo)}
+.an-panel h1{font-size:19px;margin:0 0 4px}
+.an-sub{color:var(--gris);font-size:13px;margin:0 0 16px}
+.an-sec{margin:0 0 18px}
+.an-sec>h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gris);margin:0 0 8px}
+.an-seg{display:flex;flex-wrap:wrap;gap:6px}
+.an-seg+.an-seg{margin-top:8px}
+.an-seg button{border:1px solid var(--linea);background:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;cursor:pointer;color:var(--tinta)}
+.an-seg button[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+.an-seg button:disabled{opacity:.45;cursor:not-allowed}
+.an-fila{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.an-fila input[type=number]{width:84px;padding:5px 7px;border:1px solid var(--linea);border-radius:8px;font:inherit}
+.an-fila input[type=text]{flex:1;padding:5px 7px;border:1px solid var(--linea);border-radius:8px;font:inherit}
+.an-mini{font-size:12px;color:var(--gris);margin-top:4px}
+.an-num{font-size:14px;margin-top:8px}
+.an-num b{font-size:18px}
+.an-info{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;font-size:14px}
+.an-aviso{color:#B45309;font-size:13px;margin-top:6px}
+.an-edu{border:1px solid #FCD34D;background:#FFFBEB;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.45;color:#78350F;margin:0 0 16px}
+.an-edu b{color:#92400E}
+.an-edu-btn{font-size:12px;color:var(--gris);margin:6px 0 0}
+.an-ley{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;margin-top:8px}
+.an-ley span{display:inline-flex;align-items:center;gap:5px}
+.an-ley i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+.an-btns{display:flex;gap:8px}
+.an-btns button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:600;cursor:pointer;background:var(--azul);color:#fff}
+.an-btns button.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+.an-btns button:disabled{opacity:.5;cursor:default}
+.an-st{font-size:13px;color:var(--gris);min-height:1.4em;margin-top:8px}
+.an-st.err{color:#B91C1C}
+.an-vista{position:relative;background:linear-gradient(#F1F5F9,#fff)}
+.an-vista canvas{display:block;width:100%;height:100%}
+.an-titulo{position:absolute;left:18px;top:14px;pointer-events:none}
+.an-titulo b{display:block;font-size:20px}
+.an-titulo i{color:var(--gris)}
+.an-pie{font-size:12px;color:var(--gris);margin-top:18px}
+[hidden]{display:none!important}
+@media(max-width:820px){.an{grid-template-columns:1fr;grid-template-rows:auto 1fr}.an-vista{order:-1;position:sticky;top:0;z-index:2;height:44vh;border-bottom:1px solid var(--linea)}.an-panel{max-height:none;border-right:0}.an-titulo{top:8px}.an-titulo b{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="an">
+ <aside class="an-panel">
+  <h1>Generador de dientes 3D</h1>
+  <div class="an-edu" role="note"><b>Solo para formación.</b> Material didáctico para estudiantes y profesores de odontología, higiene bucodental y prótesis dental. No es un producto sanitario: no sirve para diagnosticar, planificar tratamientos ni fabricar restauraciones, férulas o guías, y las piezas no deben usarse en la boca.</div>
+  <p class="an-sub">Dientes permanentes didácticos generados por código con las medidas medias publicadas: elige el diente, la escala y el corte, y descarga el STL o el 3MF con esmalte, dentina y pulpa en colores.</p>
+
+  <div class="an-sec"><h2>Modelo base</h2>
+   <div class="an-seg" id="fuente"><button data-f="esq">Diente por medidas</button><button data-f="esc">Diente escaneado</button><button data-f="mand" aria-pressed="true">Mandíbula escaneada</button></div>
+   <p class="an-mini" id="fmini"></p>
+  </div>
+
+  <div class="an-sec" id="secmand" hidden><h2>Mandíbula</h2>
+   <div class="an-seg" id="dien"><button data-d="todos" aria-pressed="true">Con los 16 dientes</button><button data-d="ninguno">Solo el hueso</button></div>
+   <div class="an-seg" id="escm"><button data-m="1" aria-pressed="true">Tamaño real</button><button data-m="1.25">×1,25</button><button data-m="1.5">×1,5</button></div>
+  </div>
+
+  <div class="an-sec" id="secdiente"><h2>Diente</h2>
+   <div class="an-seg" id="arc"><button data-a="sup" aria-pressed="true">Superior</button><button data-a="inf">Inferior</button></div>
+   <div class="an-seg" id="pos"></div>
+   <div class="an-seg" id="lado"><button data-l="der" aria-pressed="true">Derecho</button><button data-l="izq">Izquierdo</button></div>
+   <div class="an-num" id="num"></div>
+   <div class="an-mini" id="falta"></div>
+  </div>
+
+  <div class="an-sec" id="secesc"><h2>Escala</h2>
+   <div class="an-seg" id="esc"><button data-e="2">×2</button><button data-e="3">×3</button><button data-e="4" aria-pressed="true">×4</button><button data-e="6">×6</button><button data-e="8">×8</button></div>
+   <div class="an-fila">Otra escala ×<input type="number" id="escv" min="1" max="10" step="0.5" value="4"></div>
+  </div>
+
+  <div class="an-sec" id="secmod"><h2>Modelo</h2>
+   <div class="an-seg" id="cor"><button data-c="no" aria-pressed="true">Diente entero</button><button data-c="vl">Corte vestibulolingual</button><button data-c="md">Corte mesiodistal</button></div>
+   <p class="an-mini" id="cormini"></p>
+  </div>
+
+  <div class="an-sec" id="secbase"><h2>Base</h2>
+   <div class="an-seg" id="base"><button data-b="no" aria-pressed="true">Sin base</button><button data-b="placa">Base con nombre</button></div>
+   <div id="basecfg" hidden>
+    <div class="an-fila">Texto <input type="text" id="txt" maxlength="40"></div>
+    <label class="an-fila"><input type="checkbox" id="det" checked> Segunda línea:</label><div class="an-mini" id="detv"></div>
+   </div>
+  </div>
+
+  <div class="an-sec"><div class="an-info" id="info">Cargando…</div><div class="an-ley" id="ley"></div></div>
+
+  <div class="an-sec">
+   <div class="an-btns"><button id="bstl" disabled>Descargar STL</button><button id="b3mf" class="sec" disabled>3MF en color</button></div>
+   <p class="an-edu-btn">Archivos de uso exclusivamente educativo.</p>
+   <div class="an-st" id="st"></div>
+  </div>
+
+  <p class="an-pie">Modelos esquemáticos de EXPERTOS3D. Longitudes y diámetros de corona y raíz: medias publicadas en Grawish et al., «Permanent Maxillary and Mandibular Incisors», y Çekiç Nagaş et al., «The Permanent Maxillary and Mandibular Premolar Teeth» (Dental Anatomy, IntechOpen, 2018, CC BY 3.0); molares superiores: «External and Internal Root Canal Anatomy of the First and Second Permanent Maxillary Molars» (Human Teeth, IntechOpen, 2020, CC BY 3.0); grosor del esmalte: «Dental Anatomy and Morphology of Permanent Teeth» (IntechOpen). La forma de cúspides, surcos y pulpa es simplificada; no se representa el cemento. Herramienta educativa: no sirve para diagnóstico ni para fabricar restauraciones.</p>
+  <p class="an-pie" id="pieesc">Dientes y mandíbula escaneados: Kızılay Ö. C., Pektaş M. Y., «3D-printable mandibular and individual tooth models for a reusable, low-cost tooth extraction simulator», Zenodo, 2026, doi:10.5281/zenodo.25185011, licencia CC BY 4.0. Cambios de EXPERTOS3D: peana retirada, mandíbula simplificada (tolerancia 0,1 mm), dientes dispuestos para imprimir, escalado y base. En el original la mandíbula está ampliada un 10 % y los dientes tienen su tamaño real, para dejar sitio a una capa de silicona.</p>
+ </aside>
+ <main class="an-vista" id="vista">
+  <div class="an-titulo"><b id="tnom"></b><i id="tlat"></i></div>
+ </main>
+</div>
+
+<script src="archivos.js"></script>
+<script type="module">
+const CDN="https://cdn.jsdelivr.net/npm/",V3="three@0.187.0",VM="manifold-3d@4.0.0";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const st=(t,e)=>{const x=$("#st");x.textContent=t||"";x.className="an-st"+(e?" err":"");};
+const nf=(x,d=0)=>(+x).toLocaleString("es-ES",{maximumFractionDigits:d,minimumFractionDigits:d});
+const CAMA=[220,220,250],REBAJE=1.0;
+const B={grosor:3,margen:6,radio:4,relieve:.8,hundir:1,hundirPlano:.4,letraMax:8,letraMin:4,detMin:3.5};
+const COL={esmalte:"#F4EFE2",dentina:"#E9B949",pulpa:"#DC2626"};
+
+// ================= medidas (mm, tamaño natural) =================
+// H corona, R raíz, md/mdc mesiodistal en contacto/cuello, bl/blc vestibulolingual máx./cuello, cm/cd curvatura de la línea cervical mesial/distal
+// Fuentes en datos/medidas.md. «aprox»: dato no publicado en la fuente, aproximación del modelo.
+const D={
+ sup:{
+  1:{k:"inc",nom:"Incisivo central superior",H:10.5,R:13.0,md:8.5,mdc:7.0,bl:7.0,blc:6.0,cm:3.5,cd:2.5,rm:.12,rd:.25},
+  2:{k:"inc",nom:"Incisivo lateral superior",H:9.0,R:13.0,md:6.5,mdc:5.0,bl:6.0,blc:5.0,cm:3.0,cd:2.0,rm:.18,rd:.35},
+  4:{k:"pre",nom:"Primer premolar superior",H:8.5,R:14.0,md:7.0,mdc:5.0,bl:9.0,blc:8.0,cm:1.0,cd:0,raices:"bifida",
+     cus:[[0,.22,0,.30],[0,-.22,-.8,.27]]},
+  5:{k:"pre",nom:"Segundo premolar superior",H:8.5,R:14.0,md:7.0,mdc:5.0,bl:9.0,blc:8.0,cm:1.0,cd:0,
+     cus:[[0,.22,0,.30],[0,-.22,-.3,.29]]},
+  6:{k:"mol",nom:"Primer molar superior",H:8.0,md:10.8,bl:11.6,mdc:10.8*.78,blc:11.6*.9,aprox:true,cm:1.0,cd:0,
+     R3:{MB:12.9,DB:12.7,P:14.0},romb:.18,cresta:[1,2],cus:[[.26,.25,0,.22],[-.25,.26,-.3,.2],[.22,-.24,.1,.25],[-.27,-.28,-1.1,.17]]},
+  7:{k:"mol",nom:"Segundo molar superior",H:7.7,md:9.7,bl:11.4,mdc:9.7*.78,blc:11.4*.9,aprox:true,cm:1.0,cd:0,
+     R3:{MB:13.1,DB:12.5,P:13.7},romb:.14,cresta:[1,2],cus:[[.26,.25,0,.22],[-.25,.26,-.5,.19],[.2,-.24,.1,.25],[-.27,-.28,-1.6,.14]]}
+ },
+ inf:{
+  1:{k:"inc",nom:"Incisivo central inferior",H:9.0,R:12.5,md:5.0,mdc:3.5,bl:6.0,blc:5.3,cm:3.0,cd:2.0,rm:.1,rd:.1},
+  2:{k:"inc",nom:"Incisivo lateral inferior",H:9.5,R:14.0,md:5.5,mdc:4.0,bl:6.5,blc:5.3,cm:3.0,cd:2.0,rm:.1,rd:.18},
+  4:{k:"pre",nom:"Primer premolar inferior",H:8.5,R:14.0,md:7.0,mdc:5.0,bl:7.5,blc:6.5,cm:1.0,cd:0,
+     cus:[[0,.14,0,.33],[0,-.27,-2.0,.2]]},
+  5:{k:"pre",nom:"Segundo premolar inferior",H:8.0,R:14.5,md:7.0,mdc:5.0,bl:8.0,blc:7.0,cm:1.0,cd:0,
+     cus:[[0,.18,0,.31],[0,-.24,-.8,.25]]}
+ }};
+const POS=[[1,"Incisivo central"],[2,"Incisivo lateral"],[3,"Canino"],[4,"1.er premolar"],[5,"2.º premolar"],[6,"1.er molar"],[7,"2.º molar"]];
+const LATIN={inc:"Dens incisivus",pre:"Dens premolaris",mol:"Dens molaris"};
+const S={fuente:"mand",arc:"inf",pos:1,lado:"der",esc:4,cor:"no",base:"no",txt:null,det:true,dien:"todos",escm:1};
+// dientes escaneados (Zenodo 10.5281/zenodo.25185011): solo inferiores, 31–38 y 41–48
+const NOM_ESC={1:"Incisivo central inferior",2:"Incisivo lateral inferior",3:"Canino inferior",4:"Primer premolar inferior",5:"Segundo premolar inferior",6:"Primer molar inferior",7:"Segundo molar inferior",8:"Tercer molar inferior"};
+const LAT_ESC={1:"Dens incisivus",2:"Dens incisivus",3:"Dens caninus",4:"Dens premolaris",5:"Dens premolaris",6:"Dens molaris",7:"Dens molaris",8:"Dens molaris (serotinus)"};
+const POS_ESC=[[1,"Incisivo central"],[2,"Incisivo lateral"],[3,"Canino"],[4,"1.er premolar"],[5,"2.º premolar"],[6,"1.er molar"],[7,"2.º molar"],[8,"3.er molar"]];
+const BASE_OD=window.MODELOS_OD||"https://cdn.jsdelivr.net/gh/Expertos3D/odontologia-3d-modelos@v1/",URL_ESC=BASE_OD?BASE_OD:"zenodo/",URL_MAND=BASE_OD?BASE_OD+"mandibula.stl":"web/mandibula-web.stl";
+// los dientes no se colocan en los alvéolos: se imprimen aparte, junto a la mandíbula, y se insertan a mano (como en el simulador original)
+const fdi=()=>({sup:{der:1,izq:2},inf:{izq:3,der:4}}[S.arc][S.lado])*10+S.pos;
+const univ=()=>{const p=S.pos;return S.arc==="sup"?(S.lado==="der"?9-p:8+p):(S.lado==="izq"?25-p:24+p);};
+
+// ================= librerías =================
+const [T,oc,mm,BU]=await Promise.all([import(CDN+V3+"/+esm"),import(CDN+V3+"/examples/jsm/controls/OrbitControls.js/+esm"),import(CDN+VM+"/manifold.js"),import(CDN+V3+"/examples/jsm/utils/BufferGeometryUtils.js/+esm")]);
+const W=await mm.default({locateFile:()=>CDN+VM+"/manifold.wasm"}); W.setup(); const MF=W.Manifold;
+let vivos=[]; const reg=x=>{if(Array.isArray(x))x.forEach(reg);else if(x&&x.delete)vivos.push(x);return x;};
+const envolver=(o,ns)=>ns.forEach(n=>{const f=o[n];if(typeof f==="function")o[n]=function(...a){return reg(f.apply(this,a));};});
+{const c=MF.cube([1,1,1]),q=new W.CrossSection([[[0,0],[1,0],[0,1]]],"Positive");
+ envolver(Object.getPrototypeOf(c),["translate","rotate","scale","mirror","add","subtract","intersect","trimByPlane","simplify","transform"]);
+ envolver(Object.getPrototypeOf(q),["translate","extrude","add"]); c.delete(); q.delete();}
+envolver(MF,["cube","sphere","cylinder","union","hull","ofMesh"]); envolver(W.CrossSection,["union"]);
+const cacheSTL=new Map();
+async function stlM(url){ // STL binario → Manifold (vértices soldados); queda en caché, fuera de limpiar()
+  if(cacheSTL.has(url))return cacheSTL.get(url);
+  const r=await fetch(url);if(!r.ok)throw Error("No se pudo cargar "+url);const b=await r.arrayBuffer(),dv=new DataView(b),n=dv.getUint32(80,true);
+  const key=new Map(),v=[],t=new Uint32Array(3*n);
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++){const o=84+50*i+12+12*k,x=dv.getFloat32(o,true),y=dv.getFloat32(o+4,true),z=dv.getFloat32(o+8,true);
+    const kk=Math.round(x*1e4)+","+Math.round(y*1e4)+","+Math.round(z*1e4);let id=key.get(kk);if(id===undefined){id=v.length/3;key.set(kk,id);v.push(x,y,z);}t[3*i+k]=id;}
+  const m=new MF(new W.Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:t}));if(m.status()!=="NoError")throw Error("Malla no válida en "+url);
+  cacheSTL.set(url,m);return m;}
+const limpiar=()=>{for(const x of vivos){try{x.delete();}catch(e){}}vivos=[];};
+function nuevo(v,t){let m=reg(new MF(new W.Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:new Uint32Array(t)})));
+  if(m.status()!=="NoError")throw Error("Malla no válida: "+m.status());
+  if(m.volume()<0){const r=Uint32Array.from(t);for(let i=0;i<r.length;i+=3){const x=r[i+1];r[i+1]=r[i+2];r[i+2]=x;}m=nuevo(v,r);}
+  return m;}
+const unir=L=>{L=L.filter(m=>m&&!m.isEmpty());return L.length?(L.length>1?MF.union(L):L[0]):null;};
+const caja=(x0,y0,z0,x1,y1,z1)=>MF.cube([x1-x0,y1-y0,z1-z0]).translate([x0,y0,z0]);
+const sm=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);},mix=(a,b,t)=>a+(b-a)*t;
+
+// ================= geometría =================
+// Sólido por secciones: cada anillo {z,cx,cy,a,b,p} es una superelipse; tapas planas o en punta.
+const NS=72;
+function loft(R){const v=[],t=[],n=R.length;
+  for(const r of R)for(let j=0;j<NS;j++){const th=2*Math.PI*j/NS,c=Math.cos(th),s=Math.sin(th),e=2/(r.p||2);
+    const lc=r.lc&&s<0?Math.min(r.lc,.45*r.b)*(1-sm((Math.abs(c)-.35)/.4))*Math.abs(s):0;   // concavidad lingual entre los rebordes marginales
+    v.push(r.cx+r.a*Math.sign(c)*Math.abs(c)**e,r.cy+r.b*Math.sign(s)*Math.abs(s)**e+lc,r.z);}
+  for(let i=0;i<n-1;i++)for(let j=0;j<NS;j++){const a=i*NS+j,b=i*NS+(j+1)%NS,c=(i+1)*NS+(j+1)%NS,d=(i+1)*NS+j;t.push(a,b,c,a,c,d);}
+  const c0=v.length/3;v.push(R[0].cx,R[0].cy,R[0].z);const c1=c0+1;v.push(R[n-1].cx,R[n-1].cy,R[n-1].z);
+  for(let j=0;j<NS;j++){t.push(c0,(j+1)%NS,j);t.push(c1,(n-1)*NS+j,(n-1)*NS+(j+1)%NS);}
+  return nuevo(v,t);}
+// Sólido «campo de alturas»: z de zb a f(x,y) sobre el rectángulo
+function campo(x0,x1,y0,y1,f,zb,nx=96,ny=96){const v=[],t=[],N=(nx+1)*(ny+1),id=(i,j)=>j*(nx+1)+i;
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,y=y0+(y1-y0)*j/ny;v.push(x,y,Math.max(zb+.05,f(x,y)));}
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,y=y0+(y1-y0)*j/ny;v.push(x,y,zb);}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=id(i,j),b=id(i+1,j),c=id(i+1,j+1),d=id(i,j+1);t.push(a,b,c,a,c,d,N+a,N+c,N+b,N+a,N+d,N+c);}
+  const bd=[];for(let i=0;i<nx;i++)bd.push(id(i,0));for(let j=0;j<ny;j++)bd.push(id(nx,j));for(let i=nx;i>0;i--)bd.push(id(i,ny));for(let j=ny;j>0;j--)bd.push(id(0,j));
+  for(let k=0;k<bd.length;k++){const p=bd[k],q=bd[(k+1)%bd.length];t.push(p,N+q,q,p,N+p,N+q);}
+  return nuevo(v,t);}
+// raíz: sección que se afina hacia el ápice y termina redondeada
+const afinar=v=>(1-.8*v**1.7)*(v>.88?Math.sqrt(Math.max(.02,1-((v-.88)/.12)**2)):1);
+function raiz(z0,z1,c0,c1,a0,b0,curva,n=34,k=1,vfin=1){const R=[];
+  for(let i=0;i<=n;i++){const v=i/n*vfin,z=mix(z0,z1,v),f=afinar(v)*k;
+    R.push({z,cx:mix(c0[0],c1[0],v)+curva*v**3,cy:mix(c0[1],c1[1],v),a:Math.max(.05,a0*f),b:Math.max(.05,b0*f)});}
+  return R.reverse();}
+
+function diente(d){
+  const {H}=d,mdc=d.mdc/2,blc=d.blc/2,md=d.md/2,bl=d.bl/2,ant=d.k==="inc",p=ant?2.2:(d.k==="mol"?2.7:2.4);
+  const tTop=ant?2.0:2.5;                         // esmalte en borde incisal / cúspides [D]
+  const tLat=u=>Math.max(.05,(.5+.7*u)*sm(u/.12)); // esmalte lateral: se afina hasta el cuello, ~0,5 mm cerca de él → ~1,2 mm
+  // ---- perfil de la corona (u = 0 cuello … 1 borde) ----
+  let corona;
+  if(ant){const e=.55,off=.12*bl;                 // medio espesor del borde incisal, borde algo hacia vestibular
+    corona=u=>{const a=mix(mdc,md,sm(u/.72));
+      const L=u<.25?mix(blc,bl,sm(u/.25)):bl-(bl-(e+off))*((u-.25)/.75)**1.25;
+      const G=u<.25?mix(blc,bl,sm(u/.25)):bl-(bl-Math.max(.2,e-off))*((u-.25)/.75)**.75;
+      return {a,b:(L+G)/2,cy:(L-G)/2};};}
+  else corona=u=>({a:u<.6?mix(mdc,md,sm(u/.6)):md*(1-.08*sm((u-.6)/.4)),b:u<.35?mix(blc,bl,sm(u/.35)):bl*(1-.22*sm((u-.35)/.65)),cy:0});
+  const fosaL=u=>ant?(d.H>9.6?.9:.5)*sm((u-.3)/.2)*(1-sm((u-.82)/.15)):0;   // fosa lingual (más marcada en superiores)
+  const anillosCorona=(dz=0,enc=0,z0=0)=>{const R=[];for(let i=0;i<=30;i++){const u=i/30,c=corona(u);
+      R.push({z:z0+u*(H+1.5)*(u<1?H/(H+1.5)*(1/(H/(H+1.5))):1)*0+u*H,cx:0,cy:c.cy,a:Math.max(.15,c.a-enc*tLat(u)),b:Math.max(.15,c.b-enc*tLat(u)),p,lc:fosaL(u)});}
+    const c=corona(1);R.push({z:H+1.5,cx:0,cy:c.cy,a:Math.max(.15,c.a-enc*tLat(1)),b:Math.max(.15,c.b-enc*tLat(1)),p});return R;};
+  // ---- superficie oclusal / incisal ----
+  let sup;
+  if(ant)sup=(x,y)=>{const rc=x>0?d.rm*d.md:d.rd*d.md,dd=Math.abs(x)-(md*.98-rc);
+      return dd<=0?H:(dd<rc?H-(rc-Math.sqrt(rc*rc-dd*dd)):H-rc-(dd-rc)*4);};
+  else{const g=.27*H,base=H-g,K=4,fosa=.6;
+    const smin=(a,b,k)=>-Math.log(Math.exp(-k*a)+Math.exp(-k*b))/k;
+    sup=(x,y)=>{let s=0;for(const [cx,cy,dh,r] of d.cus){const px=cx*d.md,py=cy*d.bl,R=r*Math.min(d.md,d.bl)*1.9,dist=Math.hypot(x-px,y-py);
+        s+=((H+dh-base+fosa)*Math.exp(-1.5*(dist/R)**2))**K;}
+      if(d.cresta){const [i,j]=d.cresta.map(k=>d.cus[k]),ax=i[0]*d.md,ay=i[1]*d.bl,bx=j[0]*d.md,by=j[1]*d.bl,vx=bx-ax,vy=by-ay;  // cresta oblicua (DV–MP)
+        const t=Math.min(1,Math.max(0,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy))),ds=Math.hypot(x-ax-t*vx,y-ay-t*vy);
+        s+=((Math.min(i[2],j[2])+H-base+fosa)*.8*Math.exp(-((ds/(.09*Math.min(d.md,d.bl)))**2)))**K;}
+      const z=base-fosa+s**(1/K),rr=Math.hypot(x/md,y/bl);
+      return smin(z,H+.4-40*Math.max(0,rr-.7)**2,3);};}
+  const X=md+2,Y=bl+2,ZB=-40;
+  const HF=(dz)=>campo(-X,X,-Y,Y,(x,y)=>sup(x,y)-dz,ZB);
+  // límite amelodentinario: la superficie oclusal bajada tTop y redondeada hacia los bordes del núcleo
+  const c1=corona(ant?.5:1),aC=Math.max(.5,c1.a-tLat(1)),bC=Math.max(.5,c1.b-tLat(1)); // en incisivos, tamaño del núcleo a media corona
+  const HFnucleo=campo(-X,X,-Y,Y,(x,y)=>sup(x,y)-tTop-(ant?4:6)*Math.max(0,Math.hypot(x/aC,(y-c1.cy)/bC)-(ant?.55:.9))**2,ZB);
+  // techo de la cámara pulpar: un cuerno bajo cada cúspide, bordes redondeados (esquema)
+  const techo=(x,y)=>{if(ant){const rr=Math.hypot(x/(md*.5),y/(bl*.45));let z=.62*H;
+        for(const px of [-.5,0,.5])z=Math.max(z,.62*H+.07*H*Math.exp(-(((x-px*md*.6)/(.12*d.md))**2)));   // tres cuernos pequeños (mamelones)
+        return z-5*Math.max(0,rr-.6)**2;}
+      let s=0;for(const [cx,cy,dh,r] of d.cus){const px=cx*d.md*.6,py=cy*d.bl*.6,hh=.32*H*(r/.3)+.08*dh;
+        s+=(hh*Math.exp(-((Math.hypot(x-px,y-py)/(.22*Math.min(d.md,d.bl)))**2)))**4;}
+      const rr=Math.hypot(x/(md*.45),y/(bl*.45));return .18*H+s**.25-4*Math.max(0,rr-.55)**2;};
+  const HFpulpa=campo(-X,X,-Y,Y,techo,ZB);
+  // ---- línea cervical (amelocementaria), más alta en las caras proximales ----
+  const cej=(x,y)=>{const c=x>0?d.cm:d.cd;return Math.min(c,c*(x/mdc)**2);};
+  const bajoCEJ=campo(-X,X,-Y,Y,cej,ZB,96,48);
+  // ---- raíces ----
+  const raicesOut=[],raicesPulpa=[];let tronco=null,troncoPulpa=null;const Rmax=d.R||Math.max(...Object.values(d.R3));
+  if(!d.raices&&d.k!=="mol"){ // una raíz: un solo cuerpo de ápice a corona
+    const Rr=raiz(0,-d.R,[0,0],[0,0],mdc,blc,ant?-.04*d.R:-.02*d.R).map(r=>({...r,p:2}));
+    tronco=loft([...Rr.slice(0,-1),...anillosCorona()]);
+    const Rp=raiz(0,-d.R*.965,[0,0],[0,0],mdc*.3,blc*.3,ant?-.04*d.R:-.02*d.R).map(r=>({...r,p:2}));
+    const top=ant?.75*H:H,Cp=[];for(let i=1;i<=16;i++){const u=i/16,z=u*top,c=corona(z/H),f=(ant?.34:.42)*(ant&&u>.7?Math.sqrt(Math.max(.03,1-((u-.7)/.3)**2)):1);
+      Cp.push({z,cx:0,cy:c.cy,a:Math.max(.1,c.a*f),b:Math.max(.1,c.b*f),p:2});}
+    troncoPulpa=loft([...Rp.slice(0,-1),...Cp]);
+  }else{
+    const zt=d.k==="mol"?-.3*Rmax:-.6*Rmax;
+    const T0=raiz(0,-Rmax,[0,0],[0,0],mdc,blc,0,34,1,-zt/Rmax).map(r=>{const k=1-.45*sm((r.z/zt-.45)/.55)**1.5;return {...r,a:r.a*k,b:r.b*k,p};}); // tronco radicular que se estrecha hacia la furca
+    tronco=loft([...T0.slice(0,-1),...anillosCorona()]);
+    const Tp=[];for(let i=0;i<=14;i++){const u=i/14,z=mix(zt*.75,H,u),c=z<0?{a:mdc*afinar(-z/Rmax),b:blc*afinar(-z/Rmax),cy:0}:corona(z/H);const f=.4*(.3+.7*sm(u/.18));Tp.push({z,cx:0,cy:c.cy,a:c.a*f,b:c.b*f,p:2});}
+    troncoPulpa=loft(Tp);
+    const R=d.k==="mol"?[[[.25,.25],[.33,.36],d.R3.MB,.22,.2],[[-.25,.25],[-.31,.38],d.R3.DB,.2,.18],[[0,-.28],[0,-.46],d.R3.P,.25,.22]]
+                      :[[[0,.24],[0,.3],d.R,.36,.22],[[0,-.24],[0,-.33],d.R*.97,.36,.22]];
+    const zr=d.k==="mol"?-.12*Rmax:-.32*Rmax;
+    for(const [c0,c1,L,ka,kb] of R){const s0=[c0[0]*d.mdc,c0[1]*d.blc],s1=[c1[0]*d.mdc,c1[1]*d.blc];
+      raicesOut.push(loft(raiz(zr,-L,s0,s1,ka*d.mdc,kb*d.blc,0).map(r=>({...r,p:2}))));
+      raicesPulpa.push(loft(raiz(zt*.6,-L*.965,[s0[0]*.35,s0[1]*.35],s1,ka*d.mdc*.32,kb*d.blc*.32,0,34).map(r=>({...r,p:2}))));} // el conducto nace dentro de la cámara
+  }
+  // ---- capas ----
+  let exterior=unir([tronco.intersect(HF(0)),...raicesOut]);
+  const nucleo=loft(anillosCorona(0,1)).intersect(HFnucleo);               // dentina de la corona
+  const esmalte=exterior.subtract(nucleo).subtract(bajoCEJ).intersect(caja(-X,-Y,-1,X,Y,H+2));
+  let pulpa=unir([troncoPulpa.intersect(HFpulpa),...raicesPulpa]).intersect(exterior);
+  const dentina=exterior.subtract(esmalte).subtract(pulpa);
+  let capas=[{m:esmalte,name:"Esmalte",color:COL.esmalte},{m:dentina,name:"Dentina",color:COL.dentina},{m:pulpa,name:"Pulpa",color:COL.pulpa}];
+  if(d.romb)capas=capas.map(o=>({...o,m:o.m.transform([1,0,0,0,d.romb,1,0,0,0,0,1,0,0,0,0,1])})); // corona romboidal: ángulos agudos mesiovestibular y distopalatino
+  return capas;
+}
+
+// ================= base con nombre (igual que anatomía) =================
+let fuente=null;
+async function cargarFuente(){ if(fuente) return fuente;
+  const [{default:ot},buf]=await Promise.all([import(CDN+"opentype.js@1.3.4/dist/opentype.module.js"),
+    fetch(CDN+"@fontsource/inter@5.2.8/files/inter-latin-700-normal.woff").then(r=>r.arrayBuffer())]);
+  return fuente=ot.parse(buf); }
+function textoCS(txt,size){
+  const p=fuente.getPath(txt,0,0,size),polys=[];let cur=null,x0=0,y0=0;const ad=(x,y)=>cur.push([x,-y]);
+  for(const c of p.commands){
+    if(c.type==="M"){cur=[];polys.push(cur);ad(c.x,c.y);x0=c.x;y0=c.y;}
+    else if(c.type==="L"){ad(c.x,c.y);x0=c.x;y0=c.y;}
+    else if(c.type==="Q"){for(let i=1;i<=6;i++){const t=i/6,u=1-t;ad(u*u*x0+2*u*t*c.x1+t*t*c.x,u*u*y0+2*u*t*c.y1+t*t*c.y);}x0=c.x;y0=c.y;}
+    else if(c.type==="C"){for(let i=1;i<=8;i++){const t=i/8,u=1-t;ad(u*u*u*x0+3*u*u*t*c.x1+3*u*t*t*c.x2+t*t*t*c.x,u*u*u*y0+3*u*u*t*c.y1+3*u*t*t*c.y2+t*t*t*c.y);}x0=c.x;y0=c.y;}}
+  const ok=polys.filter(q=>q.length>2);if(!ok.length)return null;
+  const area=q=>{let s=0;for(let i=0,j=q.length-1;i<q.length;j=i++)s+=(q[j][0]-q[i][0])*(q[j][1]+q[i][1]);return s/2;};
+  if(ok.reduce((s,q)=>s+area(q),0)<0) ok.forEach(q=>q.reverse());
+  return reg(new W.CrossSection(ok,"Positive"));}
+function rrect(w,d,r){const p=[],n=10;[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]].forEach(([sx,sy,q])=>{for(let i=0;i<=n;i++){const a=(q+i/n)*Math.PI/2;p.push([sx*(w/2-r)+r*Math.cos(a),sy*(d/2-r)+r*Math.sin(a)]);}});return reg(new W.CrossSection([p],"NonZero"));}
+function conBase(partes,txt,det){
+  const lineas=[{t:txt,k:1,min:B.letraMin}];if(det)lineas.push({t:det,k:.7,min:B.detMin});const usar=lineas.filter(l=>l.t);
+  let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const {m} of partes){const b=m.boundingBox();mn=[Math.min(mn[0],b.min[0]),Math.min(mn[1],b.min[1])];mx=[Math.max(mx[0],b.max[0]),Math.max(mx[1],b.max[1])];}
+  const fw=mx[0]-mn[0],fd=mx[1]-mn[1],adv=usar.map(l=>fuente.getAdvanceWidth(l.t,1));
+  const s0=Math.min(B.letraMax,Math.max(B.letraMin,fw/(adv[0]||1))),tam=usar.map(l=>Math.max(l.k*s0,l.min)),anchoTxt=Math.max(0,...usar.map((l,i)=>adv[i]*tam[i]));
+  const franja=tam.reduce((x,y)=>x+y,0)+(usar.length-1)*2+B.margen*.8,W_=Math.max(fw,anchoTxt)+2*B.margen,D_=fd+2*B.margen+franja,cy=D_/2-B.margen-fd/2;
+  const P=partes.map(o=>({...o,m:o.m.translate([-(mn[0]+mx[0])/2,cy-(mn[1]+mx[1])/2,B.grosor-B.hundir])}));
+  let placa=rrect(W_,D_,B.radio).extrude(B.grosor);placa=placa.subtract(unir(P.map(o=>o.m)));
+  let y=-D_/2+B.margen*.8;const cs=[];
+  for(let i=usar.length-1;i>=0;i--){const c=textoCS(usar[i].t,tam[i]);if(c&&!c.isEmpty()){const bx=c.bounds();cs.push(c.translate([-(bx.min[0]+bx.max[0])/2,y-bx.min[1]]));}y+=tam[i]+2;}
+  P.push({m:placa,name:"Base",color:"#CBD5E1"});
+  if(cs.length)P.push({m:(cs.length>1?W.CrossSection.union(cs):cs[0]).extrude(B.relieve+.2).translate([0,0,B.grosor-.2]).subtract(placa),name:"Texto de la base",color:"#1E293B"});
+  return P;}
+
+// ================= escena =================
+const vista=$("#vista"),ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));vista.appendChild(ren.domElement);
+const escena=new T.Scene(),cam=new T.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);cam.position.set(220,-320,220);
+const orb=new oc.OrbitControls(cam,ren.domElement);orb.target.set(0,0,30);orb.enableDamping=true;
+escena.add(new T.HemisphereLight(0xffffff,0x8899aa,1.5));const luz=new T.DirectionalLight(0xffffff,2.1);luz.position.set(200,-300,400);escena.add(luz);
+const l2=new T.DirectionalLight(0xffffff,.8);l2.position.set(-300,200,150);escena.add(l2);
+const cama=new T.Group();cama.add(new T.Mesh(new T.PlaneGeometry(CAMA[0],CAMA[1]),new T.MeshBasicMaterial({color:0xE2E8F0,transparent:true,opacity:.6})));
+const gr=new T.GridHelper(CAMA[0],11,0x94A3B8,0xCBD5E1);gr.rotation.x=Math.PI/2;gr.position.z=.05;cama.add(gr);escena.add(cama);
+const grupo=new T.Group();escena.add(grupo);
+function tam(){const r=vista.getBoundingClientRect();ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+new ResizeObserver(tam).observe(vista);tam();(function bucle(){orb.update();ren.render(escena,cam);requestAnimationFrame(bucle);})();
+function encuadrar(){const b=new T.Box3().setFromObject(grupo),s=b.getSize(new T.Vector3()),r=Math.max(s.x,s.y,s.z,60);
+  orb.target.set(0,0,s.z/2);cam.position.set(r*.9,-r*1.5,r*1.1+s.z/2);}
+
+// ================= colocación =================
+const caja3=P=>{let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const {m} of P){const b=m.boundingBox();for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],b.min[i]);mx[i]=Math.max(mx[i],b.max[i]);}}return {mn,mx};};
+const apoyar=P=>{const {mn,mx}=caja3(P);return P.map(o=>({...o,m:o.m.translate([-(mn[0]+mx[0])/2,-(mn[1]+mx[1])/2,-mn[2]])}));};
+const girar=(P,r)=>P.map(o=>({...o,m:o.m.rotate(r)}));
+function colocar(P){
+  if(S.cor==="no"){ // tumbado: eje largo horizontal, la dimensión menor hacia arriba
+    const a=girar(P,[0,90,0]),b=girar(a,[90,0,0]),ha=caja3(a),hb=caja3(b);
+    return apoyar(ha.mx[2]-ha.mn[2]<=hb.mx[2]-hb.mn[2]?a:b);}
+  // corte: dos mitades con la cara de corte sobre la cama, lado a lado; la pulpa queda rehundida en la cara
+  const vl=S.cor==="vl",n1=vl?[1,0,0]:[0,1,0],n2=vl?[-1,0,0]:[0,-1,0],r1=vl?[0,-90,0]:[90,0,0],r2=vl?[0,90,0]:[-90,0,0];
+  const mitad=(n,r)=>apoyar(P.map(o=>({...o,m:o.m.trimByPlane(n,0).rotate(r)})).filter(o=>!o.m.isEmpty()))
+    .map(o=>o.name==="Pulpa"?{...o,m:o.m.subtract(caja(-500,-500,-1,500,500,REBAJE))}:o);
+  const A=mitad(n1,r1),Bm=mitad(n2,r2),ca=caja3(A),cb=caja3(Bm),wa=ca.mx[0]-ca.mn[0],wb=cb.mx[0]-cb.mn[0],gap=6;
+  return [...A.map(o=>({...o,m:o.m.translate([-(wa+gap+wb)/2+wa/2,0,0])})),...Bm.map(o=>({...o,name:o.name,m:o.m.translate([(wa+gap+wb)/2-wb/2,0,0])}))];}
+
+// ================= cálculo =================
+let piezas=[];
+const datos=()=>D[S.arc][S.pos];
+async function calcular(){
+  if(S.fuente==="mand"){
+    const k=S.escm,hueso=apoyar([{m:(await stlM(URL_MAND)).scale([k,k,k]),name:"Hueso (mandíbula)",color:"#E9D8B4"}]);
+    let P=hueso;
+    if(S.dien==="todos"){ // dos filas de dientes tumbados delante de la mandíbula: 38…31 y 48…41
+      const hb=caja3(hueso),sep=3;let y0=hb.mn[1]-6;
+      for(const q of [3,4]){const fila=[];for(let p=8;p>=1;p--){const n=q*10+p;fila.push({...colocar([{m:(await stlM(URL_ESC+n+".stl")).scale([k,k,k]),name:"Diente "+n,color:"#F8F4EA"}])[0],n});}
+        const cajas=fila.map(o=>o.m.boundingBox()),ancho=cajas.reduce((a,b)=>a+b.max[0]-b.min[0],0)+sep*(fila.length-1),fondo=Math.max(...cajas.map(b=>b.max[1]-b.min[1]));
+        let x=-ancho/2;fila.forEach((o,i)=>{const b=cajas[i];P.push({name:o.name,color:o.color,m:o.m.translate([x-b.min[0],y0-fondo/2-(b.min[1]+b.max[1])/2,0])});x+=b.max[0]-b.min[0]+sep;});
+        y0-=fondo+sep*2;}
+      const {mn,mx}=caja3(P);P=P.map(o=>({...o,m:o.m.translate([-(mn[0]+mx[0])/2,-(mn[1]+mx[1])/2,0])}));}
+    return {P,tit:"Mandíbula escaneada",lat:"Mandibula · "+(S.dien==="todos"?"con 16 dientes para insertar":"solo el hueso")+" · ×"+nf(k,2),det:"",
+      extra:"<div class='an-aviso'>La mandíbula se imprime apoyada en su borde inferior"+(S.dien==="todos"?"; los 16 dientes, tumbados delante y con soportes. Después se insertan a mano en sus alvéolos: la mandíbula del original está ampliada un 10 % y el hueco que queda alrededor de la raíz se rellena con silicona, como en el simulador original.":".")+"</div>"+
+        (k>1?"<div class='an-mini'>A escala ×"+nf(k,2)+" los dientes también se agrandan y siguen encajando.</div>":"")};}
+  if(S.fuente==="esc"){
+    const n=fdi(),nom=NOM_ESC[S.pos],m0=await stlM(URL_ESC+n+".stl"),bb=m0.boundingBox(),largo=bb.max[2]-bb.min[2];
+    let P=colocar([{m:m0.scale([S.esc,S.esc,S.esc]),name:"Diente",color:"#F4EFE2"}]);
+    const det=`FDI ${n} · escaneo · ×${nf(S.esc,S.esc%1?1:0)}`;
+    if(S.base==="placa"){await cargarFuente();P=conBase(P,(S.txt??nom).trim(),S.det?det:"");}
+    return {P,tit:`${nom} · ${n}`,lat:`${LAT_ESC[S.pos]} · escala ×${nf(S.esc,1)}`,det,nom,
+      extra:`Altura del escaneo: ${nf(largo,1)} mm<div class="an-aviso">Escaneo real de un diente, de una sola pieza (sin capas internas). Tumbado necesita soportes.</div>`};}
+  const d=datos();let P=diente(d).map(o=>({...o,m:o.m.scale([S.esc,S.esc,S.esc])}));
+  if(S.lado==="izq")P=P.map(o=>({...o,m:o.m.mirror([1,0,0])}));
+  P=colocar(P.filter(o=>o.m&&!o.m.isEmpty()));
+  // juntar las dos mitades de cada capa en un solo objeto por color
+  const g=new Map();for(const o of P){if(!g.has(o.name))g.set(o.name,{...o,L:[]});g.get(o.name).L.push(o.m);}
+  P=[...g.values()].map(x=>({name:x.name,color:x.color,m:unir(x.L)}));
+  const det=`FDI ${fdi()} · escala ×${nf(S.esc,S.esc%1?1:0)}`;
+  if(S.base==="placa"&&S.cor==="no"){await cargarFuente();P=conBase(P,(S.txt??d.nom).trim(),S.det?det:"");}
+  return {P,d,det,nom:d.nom,tit:`${d.nom} · ${fdi()}`,lat:`${LATIN[d.k]} · escala ×${nf(S.esc,1)}`};}
+const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:new T.Color(c),roughness:.55,metalness:0}));return mats.get(c);};
+let cola=Promise.resolve();const pintar=()=>cola=cola.then(pintar0,pintar0);
+async function pintar0(){
+  st("Calculando…");await new Promise(r=>setTimeout(r,20));limpiar();
+  try{
+    const t0=performance.now(),R=await calcular(),{P,d,det}=R;piezas=P;
+    grupo.clear();let vol=0;
+    for(const {m,color} of P){const k=m.getMesh(),geo=new T.BufferGeometry();
+      geo.setAttribute("position",new T.BufferAttribute(k.vertProperties.slice(0),k.numProp));geo.setIndex(new T.BufferAttribute(k.triVerts.slice(0),1));
+      grupo.add(new T.Mesh(BU.toCreasedNormals(geo,Math.PI/5),mat(color)));vol+=m.volume();}
+    const {mn,mx}=caja3(P),dd=mx.map((x,i)=>x-mn[i]);
+    // en la vista, las mitades se muestran con la cara de corte hacia arriba (los archivos la dejan sobre la cama)
+    const corte=S.fuente==="esq"&&S.cor!=="no";grupo.rotation.x=corte?Math.PI:0;grupo.position.z=corte?dd[2]:0;
+    const cabe=dd[0]<=CAMA[0]&&dd[1]<=CAMA[1]&&dd[2]<=CAMA[2];
+    $("#tnom").textContent=R.tit;$("#tlat").textContent=R.lat;
+    if(S.txt===null&&R.nom)$("#txt").value=R.nom;$("#detv").textContent=det;
+    const pieza=`<b>${nf(dd[0])} × ${nf(dd[1])} × ${nf(dd[2])} mm</b><br>`,gramos=`Volumen: ${nf(vol/1000,1)} cm³ ≈ ${nf(vol/1000*1.24)} g de PLA al 100 %`,
+      nocabe=cabe?"":`<div class="an-aviso">No cabe en una cama de ${CAMA.join("×")} mm: reduce la escala.</div>`;
+    if(!d){$("#info").innerHTML=pieza+gramos+"<br>"+R.extra+nocabe;}else{
+    const largo=(d.H+(d.R||Math.max(...Object.values(d.R3))));
+    const aviso=S.cor==="no"?"Diente entero tumbado: necesita soportes. Para ver el interior sin soportes, elige un corte."
+      :"Cada mitad se imprime con la cara de corte sobre la cama, sin soportes. La pulpa queda rehundida 1 mm en la cara de corte, así se ve también en un solo color.";
+    $("#info").innerHTML=`<b>${nf(dd[0])} × ${nf(dd[1])} × ${nf(dd[2])} mm</b><br>Longitud real del diente: ${nf(largo,1)} mm (corona ${nf(d.H,1)} mm)<br>Volumen: ${nf(vol/1000,1)} cm³ ≈ ${nf(vol/1000*1.24)} g de PLA al 100 %`+
+      `<div class="an-aviso">${aviso}</div>`+(d.aprox?`<div class="an-mini">Diámetros en el cuello aproximados: la fuente solo publica los de la corona.</div>`:"")+
+      nocabe;}
+    const vistos=new Set();$("#ley").innerHTML=P.filter(o=>!vistos.has(o.name)&&vistos.add(o.name)).map(o=>`<span><i style="background:${o.color}"></i>${o.name}</span>`).join("");
+    $("#bstl").disabled=$("#b3mf").disabled=false;st("");
+  }catch(e){console.error(e);st(e.message||"No se pudo calcular el modelo.",true);}
+}
+
+// ================= controles =================
+const marcar=(cont,attr,val)=>$$(cont+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset[attr]===String(val)));
+function botonesPos(){
+  if(S.fuente==="esc"){$("#pos").innerHTML=POS_ESC.map(([p,n])=>`<button data-p="${p}">${n}</button>`).join("");marcar("#pos","p",S.pos);
+    $("#falta").textContent="Escaneos disponibles solo de la arcada inferior.";return;}
+  if(!D[S.arc][S.pos])S.pos=1;
+  $("#pos").innerHTML=POS.map(([p,n])=>`<button data-p="${p}" ${D[S.arc][p]?"":"disabled"}>${n}</button>`).join("");
+  if(!D[S.arc][S.pos])S.pos=1;marcar("#pos","p",S.pos);
+  const no=POS.filter(([p])=>!D[S.arc][p]).map(([,n])=>n.toLowerCase());
+  $("#falta").textContent=no.length?`Aún sin datos abiertos verificados: ${no.join(", ")} ${S.arc==="sup"?"superior":"inferior"}.`:"";}
+function numero(){$("#num").innerHTML=`FDI <b>${fdi()}</b> · Universal ${univ()}`;}
+function verSecs(){const esq=S.fuente==="esq",mand=S.fuente==="mand";
+  $("#secmand").hidden=!mand;$("#secdiente").hidden=$("#secesc").hidden=mand;$("#secmod").hidden=!esq;$("#secbase").hidden=mand||(esq&&S.cor!=="no");
+  $$("#arc button").forEach(b=>b.disabled=!esq&&b.dataset.a==="sup");
+  $("#fmini").textContent=esq?"Forma esquemática construida con las medidas medias publicadas; esmalte, dentina y pulpa en capas.":
+    S.fuente==="esc"?"Escaneo de un diente inferior real, con raíz; una sola pieza.":"Escaneo de una mandíbula real con alvéolos y sus 16 dientes sueltos, para practicar extracciones o estudiar la arcada.";
+  $("#cormini").textContent=S.cor==="vl"?"Plano que pasa por vestibular y lingual: el perfil clásico del diente, con el borde o las cúspides y la cámara pulpar. En el primer premolar superior se ven sus dos raíces."
+    :S.cor==="md"?"Plano que pasa por mesial y distal: se ve la anchura de la corona; en los molares superiores, las dos raíces vestibulares quedan en una mitad y la palatina en la otra.":"";}
+const seg=(sel,attr,fn,enc)=>$(sel).onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;fn(b.dataset[attr]);marcar(sel,attr,b.dataset[attr]);numero();await pintar();if(enc)encuadrar();};
+seg("#arc","a",v=>{S.arc=v;S.txt=null;botonesPos();},true);
+seg("#fuente","f",v=>{S.fuente=v;S.txt=null;if(v!=="esq"){S.arc="inf";S.cor="no";marcar("#arc","a","inf");marcar("#cor","c","no");}else if(S.pos>7)S.pos=1;botonesPos();verSecs();},true);
+seg("#dien","d",v=>{S.dien=v;},true);
+seg("#escm","m",v=>{S.escm=+v;},true);
+$("#pos").onclick=async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.pos=+b.dataset.p;S.txt=null;marcar("#pos","p",S.pos);numero();await pintar();encuadrar();};
+seg("#lado","l",v=>{S.lado=v;});
+seg("#esc","e",v=>{S.esc=+v;$("#escv").value=v;},true);
+seg("#cor","c",v=>{S.cor=v;verSecs();},true);
+seg("#base","b",v=>{S.base=v;$("#basecfg").hidden=v==="no";},true);
+$("#escv").onchange=async()=>{const v=+$("#escv").value;if(v>=1&&v<=10){S.esc=v;marcar("#esc","e",v);await pintar();encuadrar();}else $("#escv").value=S.esc;};
+$("#txt").onchange=async()=>{const v=$("#txt").value.trim();S.txt=v===(S.fuente==="esc"?NOM_ESC[S.pos]:datos().nom)?null:v;await pintar();};
+$("#det").onchange=async()=>{S.det=$("#det").checked;await pintar();};
+const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const nombre=ext=>S.fuente==="mand"?`mandibula_${S.dien==="todos"?"con-dientes":"sin-dientes"}_x${S.escm}.${ext}`:
+  S.fuente==="esc"?`${fdi()}_${slug(NOM_ESC[S.pos])}_escaneo_x${S.esc}${S.base==="placa"?"_base":""}.${ext}`:`${fdi()}_${slug(datos().nom)}_x${S.esc}${S.cor!=="no"?"_corte-"+S.cor:""}${S.base==="placa"&&S.cor==="no"?"_base":""}.${ext}`;
+function bajar(datos,n,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([datos],{type:tipo}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+const crudo=m=>{const g=m.getMesh();return{v:g.vertProperties,t:g.triVerts};};
+$("#bstl").onclick=()=>{const u=MF.union(piezas.map(p=>p.m));bajar(stl([crudo(u)],"EXPERTOS3D odontologia 3D - solo uso educativo, no apto para uso clinico"),nombre("stl"),"model/stl");st("STL descargado.");};
+$("#b3mf").onclick=async()=>{bajar(await mf3(piezas.map(p=>({...crudo(p.m),name:p.name,color:p.color})),"EXPERTOS3D odontología 3D (solo uso educativo)"),nombre("3mf"),"model/3mf");st("3MF descargado: "+piezas.length+" piezas, cada una en su color.");};
+
+marcar("#fuente","f","mand");marcar("#arc","a","inf");botonesPos();numero();verSecs();await pintar();encuadrar();
+</script>
+</body>
+</html>
