@@ -120,6 +120,13 @@ body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 const CDN="https://cdn.jsdelivr.net/npm/",V3="three@0.187.0",VM="manifold-3d@4.0.0";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const st=(t,e)=>{const x=$("#st");x.textContent=t||"";x.className="an-st"+(e?" err":"");};
+// avisos de arranque: sin conexión o sin WebGL la página no debe quedarse en «Cargando…»
+let arrancado=false;
+const msj=e=>{const m=String(e&&e.message||e||"");return /webgl/i.test(m)?"Tu navegador tiene desactivados los gráficos 3D (WebGL).":/fetch|import|network|load failed|http \d/i.test(m)?"No se han podido cargar los datos. Comprueba la conexión e inténtalo de nuevo.":m||"No se pudo calcular el modelo.";};
+const alArrancar=e=>{if(!arrancado)st(msj(e)+(/webgl/i.test(msj(e))?"":" Si sigue igual, recarga la página."),true);};
+addEventListener("error",e=>alArrancar(e.error||e));addEventListener("unhandledrejection",e=>alArrancar(e.reason));
+const panel=$(".an-panel");panel.inert=true;st("Cargando el generador…"); // los campos se activan cuando ya pueden cambiar el modelo
+const trae=async u=>{const r=await fetch(u);if(!r.ok)throw Error("http "+r.status);return r;};
 const nf=(x,d=0)=>(+x).toLocaleString("es-ES",{maximumFractionDigits:d,minimumFractionDigits:d});
 const CAMA=[220,220,250],REBAJE=1.0;
 const B={grosor:3,margen:6,radio:4,relieve:.8,hundir:1,hundirPlano:.4,letraMax:8,letraMin:4,detMin:3.5};
@@ -173,11 +180,13 @@ envolver(MF,["cube","sphere","cylinder","union","hull","ofMesh"]); envolver(W.Cr
 const cacheSTL=new Map();
 async function stlM(url){ // STL binario → Manifold (vértices soldados); queda en caché, fuera de limpiar()
   if(cacheSTL.has(url))return cacheSTL.get(url);
-  const r=await fetch(url);if(!r.ok)throw Error("No se pudo cargar "+url);const b=await r.arrayBuffer(),dv=new DataView(b),n=dv.getUint32(80,true);
+  const b=await (await trae(url)).arrayBuffer(),dv=new DataView(b),n=dv.getUint32(80,true);
   const key=new Map(),v=[],t=new Uint32Array(3*n);
   for(let i=0;i<n;i++)for(let k=0;k<3;k++){const o=84+50*i+12+12*k,x=dv.getFloat32(o,true),y=dv.getFloat32(o+4,true),z=dv.getFloat32(o+8,true);
     const kk=Math.round(x*1e4)+","+Math.round(y*1e4)+","+Math.round(z*1e4);let id=key.get(kk);if(id===undefined){id=v.length/3;key.set(kk,id);v.push(x,y,z);}t[3*i+k]=id;}
-  const m=new MF(new W.Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:t}));if(m.status()!=="NoError")throw Error("Malla no válida en "+url);
+  let m=new MF(new W.Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:t}));if(m.status()!=="NoError")throw Error("Malla no válida en "+url);
+  const C=m.decompose();if(C.length>1){C.sort((a,b)=>b.volume()-a.volume());m.delete();m=C.shift();} // motas sueltas del escaneo (< 0,1 mm³): quedarían flotando al imprimir
+  C.forEach(c=>{if(c!==m)c.delete();});
   cacheSTL.set(url,m);return m;}
 const limpiar=()=>{for(const x of vivos){try{x.delete();}catch(e){}}vivos=[];};
 function nuevo(v,t){let m=reg(new MF(new W.Mesh({numProp:3,vertProperties:new Float32Array(v),triVerts:new Uint32Array(t)})));
@@ -296,8 +305,11 @@ function diente(d){
 let fuente=null;
 async function cargarFuente(){ if(fuente) return fuente;
   const [{default:ot},buf]=await Promise.all([import(CDN+"opentype.js@1.3.4/dist/opentype.module.js"),
-    fetch(CDN+"@fontsource/inter@5.2.8/files/inter-latin-700-normal.woff").then(r=>r.arrayBuffer())]);
+    trae(CDN+"@fontsource/inter@5.2.8/files/inter-latin-700-normal.woff").then(r=>r.arrayBuffer())]);
   return fuente=ot.parse(buf); }
+// la fuente solo tiene letras latinas: lo que no existe en ella se omite y se avisa (si no, saldría un rectángulo)
+const raros=new Set(),soloFuente=t=>[...t.normalize("NFC")].map(c=>!c.trim()?" ":fuente.charToGlyphIndex(c)>0?c:(raros.add(c),"")).join("");
+const avisoRaros=()=>raros.size?`La fuente no tiene ${[...raros].map(c=>"«"+c.replace(/[<>&]/g,"")+"»").join(", ")}: se ha omitido. Usa letras latinas.`:"";
 function textoCS(txt,size){
   const p=fuente.getPath(txt,0,0,size),polys=[];let cur=null,x0=0,y0=0;const ad=(x,y)=>cur.push([x,-y]);
   for(const c of p.commands){
@@ -311,7 +323,7 @@ function textoCS(txt,size){
   return reg(new W.CrossSection(ok,"Positive"));}
 function rrect(w,d,r){const p=[],n=10;[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]].forEach(([sx,sy,q])=>{for(let i=0;i<=n;i++){const a=(q+i/n)*Math.PI/2;p.push([sx*(w/2-r)+r*Math.cos(a),sy*(d/2-r)+r*Math.sin(a)]);}});return reg(new W.CrossSection([p],"NonZero"));}
 function conBase(partes,txt,det){
-  const lineas=[{t:txt,k:1,min:B.letraMin}];if(det)lineas.push({t:det,k:.7,min:B.detMin});const usar=lineas.filter(l=>l.t);
+  const lineas=[{t:txt,k:1,min:B.letraMin}];if(det)lineas.push({t:det,k:.7,min:B.detMin});const usar=lineas.map(l=>({...l,t:soloFuente(l.t).trim()})).filter(l=>l.t);
   let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const {m} of partes){const b=m.boundingBox();mn=[Math.min(mn[0],b.min[0]),Math.min(mn[1],b.min[1])];mx=[Math.max(mx[0],b.max[0]),Math.max(mx[1],b.max[1])];}
   const fw=mx[0]-mn[0],fd=mx[1]-mn[1],adv=usar.map(l=>fuente.getAdvanceWidth(l.t,1));
   const s0=Math.min(B.letraMax,Math.max(B.letraMin,fw/(adv[0]||1))),tam=usar.map(l=>Math.max(l.k*s0,l.min)),anchoTxt=Math.max(0,...usar.map((l,i)=>adv[i]*tam[i]));
@@ -391,9 +403,11 @@ async function calcular(){
   if(S.base==="placa"&&S.cor==="no"){await cargarFuente();P=conBase(P,(S.txt??d.nom).trim(),S.det?det:"");}
   return {P,d,det,nom:d.nom,tit:`${d.nom} · ${fdi()}`,lat:`${LATIN[d.k]} · escala ×${nf(S.esc,1)}`};}
 const mats=new Map(),mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:new T.Color(c),roughness:.55,metalness:0}));return mats.get(c);};
-let cola=Promise.resolve();const pintar=()=>cola=cola.then(pintar0,pintar0);
+// un solo cálculo a la vez; si algo cambia mientras tanto, se repite con lo último. pintar() termina cuando ya no queda nada pendiente
+let cola=null,otra=false;
+const pintar=()=>{otra=true;return cola??=(async()=>{try{while(otra){otra=false;await pintar0();}}finally{cola=null;}})();};
 async function pintar0(){
-  st("Calculando…");await new Promise(r=>setTimeout(r,20));limpiar();
+  st("Calculando…");await new Promise(r=>setTimeout(r,20));limpiar();piezas=[];raros.clear();
   try{
     const t0=performance.now(),R=await calcular(),{P,d,det}=R;piezas=P;
     grupo.clear();let vol=0;
@@ -415,9 +429,10 @@ async function pintar0(){
     $("#info").innerHTML=`<b>${nf(dd[0])} × ${nf(dd[1])} × ${nf(dd[2])} mm</b><br>Longitud real del diente: ${nf(largo,1)} mm (corona ${nf(d.H,1)} mm)<br>Volumen: ${nf(vol/1000,1)} cm³ ≈ ${nf(vol/1000*1.24)} g de PLA al 100 %`+
       `<div class="an-aviso">${aviso}</div>`+(d.aprox?`<div class="an-mini">Diámetros en el cuello aproximados: la fuente solo publica los de la corona.</div>`:"")+
       nocabe;}
+    if(avisoRaros())$("#info").insertAdjacentHTML("beforeend",`<div class="an-aviso">${avisoRaros()}</div>`);
     const vistos=new Set();$("#ley").innerHTML=P.filter(o=>!vistos.has(o.name)&&vistos.add(o.name)).map(o=>`<span><i style="background:${o.color}"></i>${o.name}</span>`).join("");
     $("#bstl").disabled=$("#b3mf").disabled=false;st("");
-  }catch(e){console.error(e);st(e.message||"No se pudo calcular el modelo.",true);}
+  }catch(e){console.error(e);piezas=[];grupo.clear();$("#info").textContent="";$("#ley").textContent="";$("#bstl").disabled=$("#b3mf").disabled=true;st(msj(e),true);}
 }
 
 // ================= controles =================
@@ -448,7 +463,8 @@ seg("#lado","l",v=>{S.lado=v;});
 seg("#esc","e",v=>{S.esc=+v;$("#escv").value=v;},true);
 seg("#cor","c",v=>{S.cor=v;verSecs();},true);
 seg("#base","b",v=>{S.base=v;$("#basecfg").hidden=v==="no";},true);
-$("#escv").onchange=async()=>{const v=+$("#escv").value;if(v>=1&&v<=10){S.esc=v;marcar("#esc","e",v);await pintar();encuadrar();}else $("#escv").value=S.esc;};
+const rango=(el,mn,mx,ant)=>{const v=parseFloat(String(el.value).replace(",","."));const r=Number.isFinite(v)?Math.min(mx,Math.max(mn,v)):ant;el.value=r;return {r,nota:Number.isFinite(v)&&r!==v?`Valor ajustado: se admite de ${nf(mn,mn%1?1:0)} a ${nf(mx,mx%1?1:0)}.`:""};};
+$("#escv").onchange=async()=>{const {r,nota}=rango($("#escv"),1,10,S.esc);S.esc=r;marcar("#esc","e",r);await pintar();encuadrar();if(nota)st(nota);};
 $("#txt").onchange=async()=>{const v=$("#txt").value.trim();S.txt=v===(S.fuente==="esc"?NOM_ESC[S.pos]:datos().nom)?null:v;await pintar();};
 $("#det").onchange=async()=>{S.det=$("#det").checked;await pintar();};
 const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -456,10 +472,13 @@ const nombre=ext=>S.fuente==="mand"?`mandibula_${S.dien==="todos"?"con-dientes":
   S.fuente==="esc"?`${fdi()}_${slug(NOM_ESC[S.pos])}_escaneo_x${S.esc}${S.base==="placa"?"_base":""}.${ext}`:`${fdi()}_${slug(datos().nom)}_x${S.esc}${S.cor!=="no"?"_corte-"+S.cor:""}${S.base==="placa"&&S.cor==="no"?"_base":""}.${ext}`;
 function bajar(datos,n,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([datos],{type:tipo}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 const crudo=m=>{const g=m.getMesh();return{v:g.vertProperties,t:g.triVerts};};
-$("#bstl").onclick=()=>{const u=MF.union(piezas.map(p=>p.m));bajar(stl([crudo(u)],"EXPERTOS3D odontologia 3D - solo uso educativo, no apto para uso clinico"),nombre("stl"),"model/stl");st("STL descargado.");};
-$("#b3mf").onclick=async()=>{bajar(await mf3(piezas.map(p=>({...crudo(p.m),name:p.name,color:p.color})),"EXPERTOS3D odontología 3D (solo uso educativo)"),nombre("3mf"),"model/3mf");st("3MF descargado: "+piezas.length+" piezas, cada una en su color.");};
+// descargar: primero se confirma lo que se está escribiendo y se espera al cálculo en marcha, para no guardar el modelo anterior
+const listo=async()=>{const a=document.activeElement;if(a&&a.tagName==="INPUT")a.blur();while(cola)await cola;return piezas.length>0;};
+const descarga=f=>async()=>{try{if(await listo())await f();}catch(e){console.error(e);st("No se pudo preparar el archivo: "+msj(e),true);}};
+$("#bstl").onclick=descarga(()=>{const u=MF.union(piezas.map(p=>p.m));bajar(stl([crudo(u)],"EXPERTOS3D odontologia 3D - solo uso educativo, no apto para uso clinico"),nombre("stl"),"model/stl");st("STL descargado.");});
+$("#b3mf").onclick=descarga(async()=>{bajar(await mf3(piezas.map(p=>({...crudo(p.m),name:p.name,color:p.color})),"EXPERTOS3D odontología 3D (solo uso educativo)"),nombre("3mf"),"model/3mf");st("3MF descargado: "+piezas.length+" piezas, cada una en su color.");});
 
-marcar("#fuente","f","mand");marcar("#arc","a","inf");botonesPos();numero();verSecs();await pintar();encuadrar();
+marcar("#fuente","f","mand");marcar("#arc","a","inf");botonesPos();numero();verSecs();await pintar();encuadrar();arrancado=true;panel.inert=false;
 </script>
 </body>
 </html>
